@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+import os
+import evdev
+import keyboard
+import customtkinter
+import subprocess
+import threading
+import blessed
+
+def get_device_by_name(target_name):
+    devices = [evdev.InputDevice(path) for path in evdev.list_devices()]
+    for device in devices:
+        if device.name == target_name:
+            return device
+    return None
+
+def open_pdf(pdf_path):
+    result = subprocess.Popen(['sudo','-u', 'betty', 'xreader', '--fullscreen', pdf_path])
+    return result
+
+def prompt_user_for_pdf_selection(directory, device):
+    term = blessed.Terminal()
+    pdfs = [f for f in os.listdir(directory) if f.lower().endswith('.pdf')]
+    selected = 0
+
+    def draw_menu():
+        print(term.move_yx(0, 0) + term.clear + term.normal)
+        print(term.bold('Select a PDF to open:'))
+        for i, pdf in enumerate(pdfs):
+            if i == selected:
+                print(term.reverse(pdf))
+            else:
+                print(pdf)
+
+    with term.fullscreen(), term.cbreak(), term.hidden_cursor():
+        draw_menu()
+        while True:
+            event = device.read_one()
+            if event:
+                if event.code == 1 and event.type == 3 and event.value == 0:
+                    selected = (selected - 1) % len(pdfs)
+                    draw_menu()
+                elif event.code == 1 and event.type == 3 and event.value == 255:
+                    selected = (selected + 1) % len(pdfs)
+                    draw_menu()
+                elif event.code == 305 and event.type == 1 and event.value == 1:
+                    pdf_path = os.path.join(directory, pdfs[selected])
+                    pdf = open_pdf(pdf_path)
+                    for event in device.read_loop():
+                        match event:
+                            case evdev.InputEvent(code=309, type=1, value=1): # right bumper
+                                keyboard.press_and_release('right')
+                            case evdev.InputEvent(code=308, type=1, value=1): # left bumper
+                                keyboard.press_and_release('left')
+                            case evdev.InputEvent(code=306, type=1, value=1): # b
+                                pdf.terminate()
+                                print(term.normal + term.clear + term.move_yx(0, 0))
+                                prompt_user_for_pdf_selection(directory, device)
+
+def main():
+
+    directory="/home/betty/SheetMusic/"
+    device = get_device_by_name('Controller')
+
+    prompt_user_for_pdf_selection(directory, device)
+
+if __name__ == "__main__":
+    main()
+
+#Mappings for the controller
+'''def monitor_device(device): 
+    for event in device.read_loop():
+        match event:
+            case evdev.InputEvent(code=305, type=1, value=1): # a
+                print("a")
+                pass
+            case evdev.InputEvent(code=307, type=1, value=1): # y
+                print("y")
+                pass
+            case evdev.InputEvent(code=306, type=1, value=1): # b
+                print("b")
+                pass
+            case evdev.InputEvent(code=304, type=1, value=1): # x
+                print("x")
+                pass
+            case evdev.InputEvent(code=0, type=3, value=255): # right 
+                print("right")
+                pass
+            case evdev.InputEvent(code=0, type=3, value=0): # left
+                print("left")
+                pass
+            case evdev.InputEvent(code=1, type=3, value=0): # up
+                print("up")
+                keyboard.press_and_release('up')
+                pass
+            case evdev.InputEvent(code=1, type=3, value=255): # down
+                print("down")
+                keyboard.press_and_release('down')
+                pass
+            case evdev.InputEvent(code=313, type=1, value=1): # start
+                print("start")
+                pass
+            case evdev.InputEvent(code=309, type=1, value=1): # right bumper
+                print("right bumper")
+                keyboard.press_and_release('right')
+                pass
+            case evdev.InputEvent(code=308, type=1, value=1): # left bumper
+                print("left bumper")
+                keyboard.press_and_release('left')
+                pass'''
