@@ -2,9 +2,7 @@
 import os
 import evdev
 import keyboard
-import customtkinter
 import subprocess
-import threading
 import blessed
 
 def get_device_by_name(target_name):

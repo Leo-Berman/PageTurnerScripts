@@ -1,7 +1,4 @@
 blessed==1.21.0
-customtkinter==5.2.2
-darkdetect==0.8.0
 evdev==1.9.2
 keyboard==0.13.5
-packaging==25.0
 wcwidth==0.2.13
