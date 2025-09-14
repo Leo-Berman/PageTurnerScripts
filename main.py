@@ -17,8 +17,9 @@ def open_pdf(pdf_path):
     return result
 
 def prompt_user_for_pdf_selection(directory, device):
+    base_directory = directory
     term = blessed.Terminal()
-    pdfs = [f for f in os.listdir(directory) if f.lower().endswith('.pdf')]
+    pdfs = [f for f in os.listdir(directory)]
     selected = 0
 
     def draw_menu():
@@ -35,7 +36,15 @@ def prompt_user_for_pdf_selection(directory, device):
         while True:
             event = device.read_one()
             if event:
-                if event.code == 1 and event.type == 3 and event.value == 0:
+                
+                if event.code == 309 and event.type == 1 and event.value == 1:
+                    keyboard.press_and_release('left')
+                elif event.code == 308 and event.type == 1 and event.value == 1:
+                    keyboard.press_and_release('right')
+                elif event.code == 306 and event.type == 1 and event.value == 1:
+                    directory = base_directory
+                    pdfs = [f for f in os.listdir(directory)]
+                elif event.code == 1 and event.type == 3 and event.value == 0:
                     selected = (selected - 1) % len(pdfs)
                     draw_menu()
                 elif event.code == 1 and event.type == 3 and event.value == 255:
@@ -43,21 +52,27 @@ def prompt_user_for_pdf_selection(directory, device):
                     draw_menu()
                 elif event.code == 305 and event.type == 1 and event.value == 1:
                     pdf_path = os.path.join(directory, pdfs[selected])
-                    pdf = open_pdf(pdf_path)
-                    for event in device.read_loop():
-                        match event:
-                            case evdev.InputEvent(code=309, type=1, value=1): # right bumper
-                                keyboard.press_and_release('right')
-                            case evdev.InputEvent(code=308, type=1, value=1): # left bumper
-                                keyboard.press_and_release('left')
-                            case evdev.InputEvent(code=306, type=1, value=1): # b
-                                pdf.terminate()
-                                print(term.normal + term.clear + term.move_yx(0, 0))
-                                prompt_user_for_pdf_selection(directory, device)
+                    if pdf_path.endswith('.pdf'):
+                        pdf = open_pdf(pdf_path)
+                        for event in device.read_loop():
+
+                            match event:
+                                case evdev.InputEvent(code=309, type=1, value=1): # right bumper
+                                    keyboard.press_and_release('left')
+                                case evdev.InputEvent(code=308, type=1, value=1): # left bumper
+                                    keyboard.press_and_release('right')
+                                case evdev.InputEvent(code=306, type=1, value=1): # b
+                                    pdf.terminate()
+                                    print(term.normal + term.clear + term.move_yx(0, 0))
+                                    prompt_user_for_pdf_selection(base_directory, device)
+                    else:
+                        directory = pdf_path
+                        pdfs = [f for f in os.listdir(directory)]
+                        draw_menu()
 
 def main():
 
-    directory="/home/betty/SheetMusic/"
+    directory = "/home/betty/SheetMusic/"
     device = get_device_by_name('Controller')
 
     prompt_user_for_pdf_selection(directory, device)
