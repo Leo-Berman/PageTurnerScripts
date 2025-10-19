@@ -35,8 +35,9 @@ def prompt_user_for_pdf_selection(directory, device):
         draw_menu()
         while True:
             event = device.read_one()
+            key = term.inkey(timeout=0.05)
+            # Controller navigation
             if event:
-                
                 if event.code == 309 and event.type == 1 and event.value == 1:
                     keyboard.press_and_release('left')
                 elif event.code == 308 and event.type == 1 and event.value == 1:
@@ -54,8 +55,9 @@ def prompt_user_for_pdf_selection(directory, device):
                     pdf_path = os.path.join(directory, pdfs[selected])
                     if pdf_path.endswith('.pdf'):
                         pdf = open_pdf(pdf_path)
+                        print(term.normal + term.clear + term.move_yx(0, 0))
+                        prompt_user_for_pdf_selection(base_directory, device)
                         for event in device.read_loop():
-
                             match event:
                                 case evdev.InputEvent(code=309, type=1, value=1): # right bumper
                                     keyboard.press_and_release('left')
@@ -63,8 +65,32 @@ def prompt_user_for_pdf_selection(directory, device):
                                     keyboard.press_and_release('right')
                                 case evdev.InputEvent(code=306, type=1, value=1): # b
                                     pdf.terminate()
-                                    print(term.normal + term.clear + term.move_yx(0, 0))
-                                    prompt_user_for_pdf_selection(base_directory, device)
+                    else:
+                        directory = pdf_path
+                        pdfs = [f for f in os.listdir(directory)]
+                        draw_menu()
+            # Keyboard navigation
+            if key:
+                if key.name == 'KEY_LEFT':
+                    selected = (selected - 1) % len(pdfs)
+                    draw_menu()
+                elif key.name == 'KEY_RIGHT':
+                    selected = (selected + 1) % len(pdfs)
+                    draw_menu()
+                elif key.name == 'KEY_ENTER' or key == '\n':
+                    pdf_path = os.path.join(directory, pdfs[selected])
+                    if pdf_path.endswith('.pdf'):
+                        pdf = open_pdf(pdf_path)
+                        print(term.normal + term.clear + term.move_yx(0, 0))
+                        prompt_user_for_pdf_selection(base_directory, device)
+                        for event in device.read_loop():
+                            match event:
+                                case evdev.InputEvent(code=309, type=1, value=1): # right bumper
+                                    keyboard.press_and_release('left')
+                                case evdev.InputEvent(code=308, type=1, value=1): # left bumper
+                                    keyboard.press_and_release('right')
+                                case evdev.InputEvent(code=306, type=1, value=1): # b
+                                    pdf.terminate()
                     else:
                         directory = pdf_path
                         pdfs = [f for f in os.listdir(directory)]
