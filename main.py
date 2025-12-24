@@ -13,7 +13,22 @@ def get_device_by_name(target_name):
     return None
 
 def open_pdf(pdf_path):
-    result = subprocess.Popen(['sudo','-u', 'betty', 'xreader', '--fullscreen', pdf_path])
+    import time
+    output_file = open('xournalpp_output.log', 'w')
+    result = subprocess.Popen(
+        ['sudo','-u', 'betty', 'xournalpp', pdf_path],
+        stdout=output_file,
+        stderr=subprocess.STDOUT
+    )
+    time.sleep(3)
+    keyboard.press_and_release('f5')
+    time.sleep(.5)
+    keyboard.press_and_release('tab')
+    time.sleep(.5)
+    keyboard.press_and_release('pgDown')
+    time.sleep(.5)
+    keyboard.press_and_release('pgUp')
+    time.sleep(.5)
     return result
 
 def prompt_user_for_pdf_selection(directory, device):
